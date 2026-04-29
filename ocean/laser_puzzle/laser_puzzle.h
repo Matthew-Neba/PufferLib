@@ -1,15 +1,14 @@
 #include <stdlib.h>
+#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
 #include <time.h>
+
 #include "raylib.h"
+#include "level_generation/puzzle_types.h"
 
 #define BOARD_IDX(cols, r, c) ((r) * (cols) + (c))
-
-#include "level_generation/puzzle_types.h"
-#include "level_generation/verified_puzzles.h"
-
-static const int CELL_SIZE = 80;
-static const Color LASER_COLORS[] = {SKYBLUE, RED, GREEN, YELLOW, BLUE, ORANGE, PURPLE, MAGENTA};
-
+#define LASER_PUZZLE_LEVELS_PATH "resources/laser_puzzle/laser_puzzle_levels.bin"
 
 // observations: 6*6 board, one byte per cell:
 // 0 empty, 1-8 laser ids 0-7, 9-16 sensor ids 0-7, 17 mirror /, 18 mirror \'
@@ -28,6 +27,9 @@ static const Color LASER_COLORS[] = {SKYBLUE, RED, GREEN, YELLOW, BLUE, ORANGE, 
 #define NUM_ACTIONS (ACTIONS_PER_CELL * INNER_ROWS * INNER_COLS)
 
 
+static const int CELL_SIZE = 80;
+static const Color LASER_COLORS[] = {SKYBLUE, RED, GREEN, YELLOW, BLUE, ORANGE, PURPLE, MAGENTA};
+
 // Required struct. Only use floats!
 typedef struct {
     float perf; // Recommended 0-1 normalized single real number perf metric
@@ -45,7 +47,13 @@ typedef struct {
     int assets_loaded;
 } Client;
 
-typedef struct{
+typedef struct {
+    int optimal_mirrors;
+    int sensor_count;
+    Cell puzzle[INIT_ROWS][INIT_COLS];
+} LaserPuzzleLevel;
+
+typedef struct {
     // this will store the log resutls for only the completed episodes
     Log log;
     Client* client;
@@ -69,7 +77,7 @@ typedef struct{
     // return for this episode
     float episode_return;
 
-    // previous game fields, in render version
+    // env specific
     int ROWS;
     int COLS;
     Cell *board;
@@ -79,8 +87,58 @@ typedef struct{
     int total_sinks;
     int sink_hit_before[MAX_LASERS];
     int optimal_mirrors;
+    int num_levels;
+    LaserPuzzleLevel* levels;
     int pending_reset;
-}  LaserPuzzle;
+} LaserPuzzle;
+
+void load_laser_puzzle_levels(LaserPuzzle* env, const char* path) {
+    static LaserPuzzleLevel* levels = NULL;
+    static int level_count = 0;
+    if (levels != NULL) {
+        env->levels = levels;
+        env->num_levels = level_count;
+        return;
+    }
+
+    FILE* file = fopen(path, "rb");
+    if (file == NULL) {
+        perror("Failed to open laser puzzle levels");
+        env->num_levels = 0;
+        return;
+    }
+
+    uint32_t header[3] = {0};
+    if (fread(header, sizeof(uint32_t), 3, file) != 3 || header[2] == 0) {
+        fprintf(stderr, "Failed to read laser puzzle level count from %s\n", path);
+        fclose(file);
+        env->num_levels = 0;
+        return;
+    }
+
+    level_count = (int)header[2];
+    levels = (LaserPuzzleLevel*)calloc((size_t)level_count, sizeof(LaserPuzzleLevel));
+
+    for (int i = 0; i < level_count; i++) {
+        fread(&levels[i].optimal_mirrors, sizeof(int), 1, file);
+        fread(&levels[i].sensor_count, sizeof(int), 1, file);
+        for (int r = 0; r < INIT_ROWS; r++) {
+            for (int c = 0; c < INIT_COLS; c++) {
+                uint8_t raw[4] = {0};
+                fread(raw, sizeof(raw), 1, file);
+                levels[i].puzzle[r][c] = (Cell){
+                    .type = (CellType)raw[0],
+                    .mirror = (MirrorState)raw[1],
+                    .id = (int8_t)raw[2],
+                };
+            }
+        }
+    }
+
+    fclose(file);
+    env->levels = levels;
+    env->num_levels = level_count;
+}
 
 
 // Memory lifecycle, this allocate function only runs in the standalone demo since they puffer venvc already allocates memory
@@ -92,6 +150,7 @@ void allocate(LaserPuzzle* env) {
     env->rng = 0;
 
     env->board = (Cell*)calloc(env->ROWS * env->COLS, sizeof(Cell));
+    load_laser_puzzle_levels(env, LASER_PUZZLE_LEVELS_PATH);
     if (env->observations == NULL) {
         env->observations = (unsigned char*)calloc(env->ROWS * env->COLS, sizeof(unsigned char));
         env->actions = (float*)calloc(1, sizeof(float));
@@ -127,7 +186,7 @@ void deallocate(LaserPuzzle* env) {
 Client* make_client() {
     Client* client = (Client*)calloc(1, sizeof(Client));
     InitWindow(800, 700, "laser puzzle");
-    SetTargetFPS(1);
+    SetTargetFPS(2);
 
     client->sprites = LoadTexture("resources/shared/puffers.png");
     client->font = LoadFontEx("resources/shared/JetBrainsMono-SemiBold.ttf", 32, NULL, 0);
@@ -200,14 +259,16 @@ void c_reset(LaserPuzzle* env) {
         env->sink_hit_before[i] = 0;
     }
 
-    int level_index = rand_r(&env->rng) % VERIFIED_PUZZLE_COUNT;
-    const VerifiedPuzzle* level = &VERIFIED_PUZZLES[level_index];
-    env->total_sinks = level->sensor_count;
-    env->optimal_mirrors = level->optimal_mirrors;
+    if (env->num_levels > 0) {
+        int level_index = rand_r(&env->rng) % env->num_levels;
+        const LaserPuzzleLevel* level = &env->levels[level_index];
+        env->total_sinks = level->sensor_count;
+        env->optimal_mirrors = level->optimal_mirrors;
 
-    for (int r = 0; r < env->ROWS; r++) {
-        for (int c = 0; c < env->COLS; c++) {
-            env->board[BOARD_IDX(env->COLS, r, c)] = level->puzzle[r][c];
+        for (int r = 0; r < env->ROWS; r++) {
+            for (int c = 0; c < env->COLS; c++) {
+                env->board[BOARD_IDX(env->COLS, r, c)] = level->puzzle[r][c];
+            }
         }
     }
 
