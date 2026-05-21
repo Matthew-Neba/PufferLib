@@ -24,8 +24,8 @@
 #define COORD_SCALE 10.0f
 #define LOG_GIBBS_FLOOR -100.0
 #define PROPOSE_REWARD_BONUS 0.001f
-#define EDIT_STEP_PENALTY -0.0002f
-#define DUPLICATE_PROPOSE_PENALTY -0.001f
+#define EDIT_STEP_PENALTY -0.00005f
+#define DUPLICATE_PROPOSE_PENALTY -0.0003f
 
 // actions: set one non-ring torsion to one of six 60-degree buckets, or propose current conformer
 #define ACTIONS_PER_TORSION 6
