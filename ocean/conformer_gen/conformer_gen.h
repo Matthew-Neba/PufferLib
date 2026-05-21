@@ -763,7 +763,7 @@ void c_step(ConformerGen* env) {
     if (terminal && !env->pending_reset) {
         // Use the final full MMFF minimize to give the agent an accurate terminal signal.
         finalize_accepted_conformers(env);
-        reward += (float)env->finalized_log_gibbs_score;
+        reward += (float)exp(env->finalized_log_gibbs_score);
     }
 
     env->rewards[0] = reward;
