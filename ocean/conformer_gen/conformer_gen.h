@@ -25,11 +25,12 @@
 #define LOG_GIBBS_FLOOR -100.0
 #define PROPOSE_REWARD_BONUS 0.001f
 #define EDIT_STEP_PENALTY -0.0002f
+#define DUPLICATE_PROPOSE_PENALTY -0.01f
 
 // actions: set one non-ring torsion to one of six 60-degree buckets, or propose current conformer
 #define ACTIONS_PER_TORSION 6
 #define NUM_TORSION_ACTIONS (ACTIONS_PER_TORSION * MAX_NONRING_ROTATABLE_TORSIONS)
-#define NUM_PROPOSE_ACTIONS 2
+#define NUM_PROPOSE_ACTIONS 1
 #define ACTION_PROPOSE NUM_TORSION_ACTIONS
 #define NUM_ACTIONS (NUM_TORSION_ACTIONS + NUM_PROPOSE_ACTIONS)
 
@@ -707,10 +708,10 @@ static float propose_conformer(ConformerGen* env) {
     env->num_proposed += 1;
     if (!novel) {
         // Duplicate-like proposal: discourage spam proposals.
-        return EDIT_STEP_PENALTY;
+        return DUPLICATE_PROPOSE_PENALTY;
     }
     if (env->num_accepted >= MAX_PROPOSALS) {
-        return EDIT_STEP_PENALTY;
+        return DUPLICATE_PROPOSE_PENALTY;
     }
 
     int conf_id = -1;
