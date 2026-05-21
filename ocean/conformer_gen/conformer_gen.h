@@ -23,7 +23,7 @@
 #define TFD_THRESHOLD 0.05
 #define COORD_SCALE 10.0f
 #define LOG_GIBBS_FLOOR -100.0
-#define PROPOSE_REWARD_BONUS 0.002f
+#define PROPOSE_REWARD_BONUS 0.02f
 
 // actions: set one non-ring torsion to one of six 60-degree buckets, or propose current conformer
 #define ACTIONS_PER_TORSION 6
@@ -32,7 +32,7 @@
 #define NUM_ACTIONS (NUM_TORSION_ACTIONS + 1)
 
 // Give the agent enough edit actions to touch every torsion once before each proposal.
-#define MAX_STEPS (12 * MAX_PROPOSALS)
+#define MAX_STEPS (6 * MAX_PROPOSALS)
 
 // observations:
 // globals: heavy atom count, torsion count, proposals, accepts, total log Gibbs score
