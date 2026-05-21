@@ -19,7 +19,7 @@
 #define MAX_NONRING_ROTATABLE_TORSIONS 65
 #define MAX_PROPOSALS 150
 #define MMFF_MAX_ITERS 200
-#define MMFF_INTERMEDIATE_ITERS 100
+#define MMFF_INTERMEDIATE_ITERS 30
 #define TFD_THRESHOLD 0.10
 #define COORD_SCALE 10.0f
 #define LOG_GIBBS_FLOOR -100.0
@@ -622,7 +622,7 @@ static void load_selected_molecule(ConformerGen* env, const ConformerMolecule* m
     sync_torsion_buckets_from_conformer(env);
 }
 
-// Reset episode counters, load the next molecule, and recompute observations.
+// Reset episode counters, load a random molecule, and recompute observations.
 void c_reset(ConformerGen* env) {
     if (env->observations == NULL) {
         allocate(env);
@@ -651,12 +651,9 @@ void c_reset(ConformerGen* env) {
         return;
     }
 
-    int molecule_index = env->molecule_index;
-    if (molecule_index < 0 || molecule_index >= env->num_molecules) {
-        molecule_index = 0;
-    }
+    int molecule_index = (int)(rand_r(&env->rng) % (unsigned int)env->num_molecules);
     load_selected_molecule(env, &env->molecules[molecule_index]);
-    env->molecule_index = (molecule_index + 1) % env->num_molecules;
+    env->molecule_index = molecule_index;
     compute_observations(env);
 }
 
