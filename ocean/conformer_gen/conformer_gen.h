@@ -30,7 +30,7 @@
 // actions: set one non-ring torsion to one of six 60-degree buckets, or propose current conformer
 #define ACTIONS_PER_TORSION 6
 #define NUM_TORSION_ACTIONS (ACTIONS_PER_TORSION * MAX_NONRING_ROTATABLE_TORSIONS)
-#define NUM_PROPOSE_ACTIONS 2
+#define NUM_PROPOSE_ACTIONS 1
 #define ACTION_PROPOSE NUM_TORSION_ACTIONS
 #define NUM_ACTIONS (NUM_TORSION_ACTIONS + NUM_PROPOSE_ACTIONS)
 
