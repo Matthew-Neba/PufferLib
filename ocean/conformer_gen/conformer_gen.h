@@ -706,11 +706,11 @@ static float propose_conformer(ConformerGen* env) {
 
     env->num_proposed += 1;
     if (!novel) {
-        // Duplicate-like proposal: no penalty, no reward.
-        return propose_bonus;
+        // Duplicate-like proposal: discourage spam proposals.
+        return EDIT_STEP_PENALTY;
     }
     if (env->num_accepted >= MAX_PROPOSALS) {
-        return propose_bonus;
+        return EDIT_STEP_PENALTY;
     }
 
     int conf_id = -1;
