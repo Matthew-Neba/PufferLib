@@ -20,10 +20,10 @@
 #define MAX_PROPOSALS 150
 #define MMFF_MAX_ITERS 180
 #define MMFF_INTERMEDIATE_ITERS 3
-#define TFD_THRESHOLD 0.10
+#define TFD_THRESHOLD 0.05
 #define COORD_SCALE 10.0f
 #define LOG_GIBBS_FLOOR -100.0
-#define PROPOSE_REWARD_BONUS 0.0005f
+#define PROPOSE_REWARD_BONUS 0.002f
 
 // actions: set one non-ring torsion to one of six 60-degree buckets, or propose current conformer
 #define ACTIONS_PER_TORSION 6
