@@ -24,8 +24,7 @@
 #define COORD_SCALE 10.0f
 #define LOG_GIBBS_FLOOR -100.0
 #define PROPOSE_REWARD_BONUS 0.005f
-#define EDIT_STEP_PENALTY_MIN -0.00005f
-#define EDIT_STEP_PENALTY_MAX -0.0010f
+#define EDIT_STEP_PENALTY -0.0002f
 
 // actions: set one non-ring torsion to one of six 60-degree buckets, or propose current conformer
 #define ACTIONS_PER_TORSION 6
@@ -35,7 +34,7 @@
 #define NUM_ACTIONS (NUM_TORSION_ACTIONS + NUM_PROPOSE_ACTIONS)
 
 // Give the agent enough edit actions to touch every torsion once before each proposal.
-#define MAX_STEPS (8 * MAX_PROPOSALS)
+#define MAX_STEPS (12 * MAX_PROPOSALS)
 
 // observations:
 // globals: heavy atom count, torsion count, proposals, accepts, total log Gibbs score
@@ -735,16 +734,6 @@ static float propose_conformer(ConformerGen* env) {
 
 // Apply the agent action as either a torsion edit or conformer proposal. returns the reward
 static float apply_action(ConformerGen* env) {
-    // Increase the edit penalty as the episode progresses to bias toward proposing later.
-    float progress = (float)env->episode_length / (float)MAX_STEPS;
-    if (progress < 0.0f) {
-        progress = 0.0f;
-    } else if (progress > 1.0f) {
-        progress = 1.0f;
-    }
-    float edit_penalty = EDIT_STEP_PENALTY_MIN +
-        (EDIT_STEP_PENALTY_MAX - EDIT_STEP_PENALTY_MIN) * progress;
-
     int action = (int)env->actions[0];
     if (action >= ACTION_PROPOSE) {
         return propose_conformer(env);
@@ -754,13 +743,13 @@ static float apply_action(ConformerGen* env) {
     int torsion_idx = action / ACTIONS_PER_TORSION;
     int bucket = action % ACTIONS_PER_TORSION;
     if (!env->valid_nonring_rotatable_torsion_mask[torsion_idx]) {
-        return edit_penalty;
+        return EDIT_STEP_PENALTY;
     }
 
     chem_mol_set_torsion_bucket(env->mol_handle, torsion_idx, bucket);
     env->current_torsion_bucket[torsion_idx] = bucket;
     update_working_coords(env);
-    return edit_penalty;
+    return EDIT_STEP_PENALTY;
 }
 
 // Advance the environment by one action and reset on terminal episodes.
