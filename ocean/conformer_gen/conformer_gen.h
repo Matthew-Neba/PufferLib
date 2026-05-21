@@ -18,8 +18,8 @@
 #define MAX_HEAVY_ATOMS 130
 #define MAX_NONRING_ROTATABLE_TORSIONS 65
 #define MAX_PROPOSALS 150
-#define MMFF_MAX_ITERS 200
-#define MMFF_INTERMEDIATE_ITERS 30
+#define MMFF_MAX_ITERS 180
+#define MMFF_INTERMEDIATE_ITERS 3
 #define TFD_THRESHOLD 0.10
 #define COORD_SCALE 10.0f
 #define LOG_GIBBS_FLOOR -100.0
@@ -32,7 +32,7 @@
 #define NUM_ACTIONS (NUM_TORSION_ACTIONS + 1)
 
 // Give the agent enough edit actions to touch every torsion once before each proposal.
-#define MAX_STEPS ((MAX_NONRING_ROTATABLE_TORSIONS + 1) * MAX_PROPOSALS)
+#define MAX_STEPS (12 * MAX_PROPOSALS)
 
 // observations:
 // globals: heavy atom count, torsion count, proposals, accepts, total log Gibbs score
@@ -604,7 +604,7 @@ static void load_selected_molecule(ConformerGen* env, const ConformerMolecule* m
 
     unsigned int embed_seed = env->rng & 0x7fffffffU;
     env->working_conf_id = -1;
-    for (int attempt = 0; attempt < 4 && env->working_conf_id < 0; attempt++) {
+    for (int attempt = 0; attempt < 10 && env->working_conf_id < 0; attempt++) {
         int conf_id = -1;
         if (chem_mol_init_conformer(env->mol_handle, embed_seed, &conf_id)) {
             env->working_conf_id = conf_id;

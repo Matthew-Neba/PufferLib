@@ -276,6 +276,8 @@ class PuffeRL:
         P = Profile
         prof.mark(0)
         num_minibatches = int(config['replay_ratio'] * self.batch_size / config['minibatch_size'])
+        target_kl = float(config.get('target_kl', 0.0))
+        minibatches_done = 0
         for mb in range(num_minibatches):
             shape = val.shape
             advantages = torch.zeros(shape, device=device)
@@ -342,11 +344,17 @@ class PuffeRL:
             torch.nn.utils.clip_grad_norm_(self.policy.parameters(), config['max_grad_norm'])
             self.optimizer.step()
             self.optimizer.zero_grad()
+            minibatches_done += 1
+
+            # Stop policy updates early when KL drifts too far from the behavior policy.
+            if target_kl > 0.0 and approx_kl.item() > target_kl:
+                break
 
         prof.mark(1)
         prof.elapsed(P.TRAIN, 0, 1)
 
-        losses = {k: v.item() / num_minibatches for k, v in losses.items()}
+        denom = max(1, minibatches_done)
+        losses = {k: v.item() / denom for k, v in losses.items()}
         y_pred = val.flatten()
         y_true = advantages.flatten() + val.flatten()
         var_y = y_true.var()
@@ -508,4 +516,3 @@ def load_policy(args, vec):
         policy.load_state_dict(state_dict)
 
     return policy
-
