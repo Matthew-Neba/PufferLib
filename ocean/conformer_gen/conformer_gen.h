@@ -23,7 +23,8 @@
 #define TFD_THRESHOLD 0.05
 #define COORD_SCALE 10.0f
 #define LOG_GIBBS_FLOOR -100.0
-#define PROPOSE_REWARD_BONUS 0.002f
+#define PROPOSE_REWARD_BONUS 0.005f
+#define EDIT_STEP_PENALTY -0.0002f
 
 // actions: set one non-ring torsion to one of six 60-degree buckets, or propose current conformer
 #define ACTIONS_PER_TORSION 6
@@ -741,13 +742,13 @@ static float apply_action(ConformerGen* env) {
     int torsion_idx = action / ACTIONS_PER_TORSION;
     int bucket = action % ACTIONS_PER_TORSION;
     if (!env->valid_nonring_rotatable_torsion_mask[torsion_idx]) {
-        return 0.0f;
+        return EDIT_STEP_PENALTY;
     }
 
     chem_mol_set_torsion_bucket(env->mol_handle, torsion_idx, bucket);
     env->current_torsion_bucket[torsion_idx] = bucket;
     update_working_coords(env);
-    return 0.0f;
+    return EDIT_STEP_PENALTY;
 }
 
 // Advance the environment by one action and reset on terminal episodes.
