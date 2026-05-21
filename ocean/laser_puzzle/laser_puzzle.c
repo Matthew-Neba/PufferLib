@@ -9,7 +9,7 @@ static void copy_observations(float* out, const unsigned char* in) {
     }
 }
 
-int main() {
+int demo() {
     Weights* weights = load_weights(WEIGHTS_PATH);
     if (weights == NULL) {
         return 1;
@@ -60,8 +60,12 @@ int main() {
     free_puffernet(net);
     free(weights);
 
-    // deallocate memory, close client
-    close_client(env.client);
-    env.client = NULL;
+    // call closing procedures
     c_close(&env);
+    return 0;
+}
+
+int main() {
+    demo();
+    return 0;
 }

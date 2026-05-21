@@ -8,6 +8,7 @@
 #include "level_generation/puzzle_types.h"
 
 #define BOARD_IDX(cols, r, c) ((r) * (cols) + (c))
+// Level generation scripts are kept outside pufferlib for now; this env loads pre-generated levels.
 #define LASER_PUZZLE_LEVELS_PATH "resources/laser_puzzle/laser_puzzle_levels.bin"
 
 // observations: 6*6 board, one byte per cell:
@@ -141,7 +142,8 @@ void load_laser_puzzle_levels(LaserPuzzle* env, const char* path) {
 }
 
 
-// Memory lifecycle, this allocate function only runs in the standalone demo since they puffer venvc already allocates memory
+// Environment lifecycle
+// This allocate function only runs in the standalone demo since puffer vecenv already allocates memory.
 void allocate(LaserPuzzle* env) {
     env->ROWS = INIT_ROWS;
     env->COLS = INIT_COLS;
@@ -182,7 +184,6 @@ void deallocate(LaserPuzzle* env) {
     env->owns_buffers = 0;
 }
 
-// Client lifecycle
 Client* make_client() {
     Client* client = (Client*)calloc(1, sizeof(Client));
     InitWindow(800, 700, "laser puzzle");
@@ -195,9 +196,6 @@ Client* make_client() {
 }
 
 void close_client(Client* client) {
-    if (client == NULL) {
-        return;
-    }
     if (client->assets_loaded) {
         UnloadTexture(client->sprites);
         if (client->background.id != 0) {
@@ -214,12 +212,51 @@ void close_client(Client* client) {
 
 // any closing preparations, free any allocated memory
 void c_close(LaserPuzzle* env) {
-    close_client(env->client);
-    env->client = NULL;
+    if (env->client != NULL) {
+        close_client(env->client);
+        env->client = NULL;
+    }
+
     deallocate(env);
 }
 
-// Observations
+void add_log(LaserPuzzle* env) {
+    // takes into account sinks + mirros placed, normalized
+    float perf = 0.0f;
+    if (env->mirrors_placed > 0) {
+        perf = ((float)env->sinks_found * (float)env->optimal_mirrors)
+            / ((float)env->total_sinks * (float)env->mirrors_placed);
+    }
+
+    // takes into account sinks + mirros placed, unnormalized
+    float score = 0.0f;
+    if (env->mirrors_placed > 0) {
+        score = (float)env->sinks_found
+            * ((float)env->optimal_mirrors / (float)env->mirrors_placed);
+    }
+
+    env->log.perf += perf;
+    env->log.score += score;
+    env->log.episode_return += env->episode_return;
+    env->log.episode_length += env->episode_length;
+    env->log.n += 1.0f;
+}
+
+void apply_action(LaserPuzzle* env) {
+    int action = (int)env->actions[0];
+
+    int cell_idx = action / ACTIONS_PER_CELL;      // 0..15 (for a 6x6 grid)
+    int mirror_action = action % ACTIONS_PER_CELL; // 0..2
+
+    int r = cell_idx / INNER_COLS;                 // 0..3 interior row
+    int c = cell_idx % INNER_COLS;                 // 0..3 interior col
+
+    // +1 to skip the borders, since the actions only correspond to the inner rows
+    Cell* cell = &env->board[BOARD_IDX(env->COLS, r + 1, c + 1)];
+    cell->mirror = (MirrorState)mirror_action;
+}
+
+
 void compute_observations(LaserPuzzle* env) {
     for (int r = 0; r < env->ROWS; r++) {
         for (int c = 0; c < env->COLS; c++) {
@@ -273,43 +310,6 @@ void c_reset(LaserPuzzle* env) {
     }
 
     compute_observations(env);
-}
-
-void add_log(LaserPuzzle* env) {
-    // takes into account sinks + mirros placed, normalized
-    float perf = 0.0f;
-    if (env->mirrors_placed > 0) {
-        perf = ((float)env->sinks_found * (float)env->optimal_mirrors)
-            / ((float)env->total_sinks * (float)env->mirrors_placed);
-    }
-
-    // takes into account sinks + mirros placed, unnormalized
-    float score = 0.0f;
-    if (env->mirrors_placed > 0) {
-        score = (float)env->sinks_found
-            * ((float)env->optimal_mirrors / (float)env->mirrors_placed);
-    }
-
-    env->log.perf += perf;
-    env->log.score += score;
-    env->log.episode_return += env->episode_return;
-    env->log.episode_length += env->episode_length;
-    env->log.n += 1.0f;
-}
-
-// Action and simulation
-void apply_action(LaserPuzzle* env) {
-    int action = (int)env->actions[0];
-
-    int cell_idx = action / ACTIONS_PER_CELL;      // 0..15 (for a 6x6 grid)
-    int mirror_action = action % ACTIONS_PER_CELL; // 0..2
-
-    int r = cell_idx / INNER_COLS;                 // 0..3 interior row
-    int c = cell_idx % INNER_COLS;                 // 0..3 interior col
-
-    // +1 to skip the borders, since the actions only correspond to the inner rows
-    Cell* cell = &env->board[BOARD_IDX(env->COLS, r + 1, c + 1)];
-    cell->mirror = (MirrorState)mirror_action;
 }
 
 // advance state
@@ -415,8 +415,6 @@ void c_step(LaserPuzzle* env) {
 }
 
 
-
-
 // Rendering
 void trace_laser(LaserPuzzle * env, int r, int c) {
     Cell laser = env->board[BOARD_IDX(env->COLS, r, c)];
@@ -492,7 +490,6 @@ void draw_lasers(LaserPuzzle *env) {
     }
 }
 
-// render the state
 void c_render(LaserPuzzle* env) {
     // this client loading here and "escape key to shutdown" is Puffer convention, needs to be like this for
     // puffer eval to work.
