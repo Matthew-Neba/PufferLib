@@ -51,6 +51,8 @@
 typedef struct {
     float perf;
     float score;
+    float proposed;
+    float accepted;
     float episode_return;
     float episode_length;
     float mmff_ms;
@@ -519,6 +521,8 @@ void add_log(ConformerGen* env) {
     // score: number of successful proposals, i.e. accepted conformers.
     env->log.perf += (float)(env->num_accepted > 0 ? exp(env->finalized_log_gibbs_score) : 0.0);
     env->log.score += (float)env->num_accepted;
+    env->log.proposed += (float)env->num_proposed;
+    env->log.accepted += (float)env->num_accepted;
     env->log.episode_return += env->episode_return;
     env->log.episode_length += env->episode_length;
     env->log.mmff_ms += (float)env->episode_mmff_ms;
