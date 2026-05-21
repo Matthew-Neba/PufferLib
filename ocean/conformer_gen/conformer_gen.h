@@ -29,8 +29,9 @@
 // actions: set one non-ring torsion to one of six 60-degree buckets, or propose current conformer
 #define ACTIONS_PER_TORSION 6
 #define NUM_TORSION_ACTIONS (ACTIONS_PER_TORSION * MAX_NONRING_ROTATABLE_TORSIONS)
+#define NUM_PROPOSE_ACTIONS 8
 #define ACTION_PROPOSE NUM_TORSION_ACTIONS
-#define NUM_ACTIONS (NUM_TORSION_ACTIONS + 1)
+#define NUM_ACTIONS (NUM_TORSION_ACTIONS + NUM_PROPOSE_ACTIONS)
 
 // Give the agent enough edit actions to touch every torsion once before each proposal.
 #define MAX_STEPS (12 * MAX_PROPOSALS)
@@ -734,7 +735,7 @@ static float propose_conformer(ConformerGen* env) {
 // Apply the agent action as either a torsion edit or conformer proposal. returns the reward
 static float apply_action(ConformerGen* env) {
     int action = (int)env->actions[0];
-    if (action == ACTION_PROPOSE) {
+    if (action >= ACTION_PROPOSE) {
         return propose_conformer(env);
     }
 
