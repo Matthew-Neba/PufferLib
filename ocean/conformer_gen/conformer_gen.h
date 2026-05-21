@@ -59,6 +59,7 @@ typedef struct {
     float episode_return;
     float episode_length;
     float mmff_ms;
+    float init_embed_ms;
     float n;
 } Log;
 
@@ -114,6 +115,7 @@ typedef struct {
 
     int accepted_conf_ids[MAX_PROPOSALS];
     double episode_mmff_ms;
+    double episode_init_embed_ms;
 } ConformerGen;
 
 // Return a monotonic timestamp in milliseconds for profiling work.
@@ -529,6 +531,7 @@ void add_log(ConformerGen* env) {
     env->log.episode_return += env->episode_return;
     env->log.episode_length += env->episode_length;
     env->log.mmff_ms += (float)env->episode_mmff_ms;
+    env->log.init_embed_ms += (float)env->episode_init_embed_ms;
     env->log.n += 1.0f;
 }
 
@@ -611,6 +614,7 @@ static void load_selected_molecule(ConformerGen* env, const ConformerMolecule* m
 
     unsigned int embed_seed = env->rng & 0x7fffffffU;
     env->working_conf_id = -1;
+    double embed_start_ms = monotonic_ms();
     for (int attempt = 0; attempt < 10 && env->working_conf_id < 0; attempt++) {
         int conf_id = -1;
         if (chem_mol_init_conformer(env->mol_handle, embed_seed, &conf_id)) {
@@ -624,6 +628,7 @@ static void load_selected_molecule(ConformerGen* env, const ConformerMolecule* m
             molecule->json_path);
         abort();
     }
+    env->episode_init_embed_ms += monotonic_ms() - embed_start_ms;
 
     update_working_coords(env);
     sync_torsion_buckets_from_conformer(env);
@@ -643,6 +648,7 @@ void c_reset(ConformerGen* env) {
     env->finalized_log_gibbs_score = 0.0;
     env->pending_reset = 0;
     env->episode_mmff_ms = 0.0;
+    env->episode_init_embed_ms = 0.0;
 
     memset(env->valid_atom_mask, 0, sizeof(env->valid_atom_mask));
     memset(env->atomic_numbers, 0, sizeof(env->atomic_numbers));

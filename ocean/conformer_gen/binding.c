@@ -23,4 +23,5 @@ void my_log(Log* log, Dict* out) {
     dict_set(out, "episode_return", log->episode_return);
     dict_set(out, "episode_length", log->episode_length);
     dict_set(out, "mmff_ms", log->mmff_ms);
+    dict_set(out, "init_embed_ms", log->init_embed_ms);
 }
