@@ -157,3 +157,11 @@
 - Notable transient high: `env/perf` reached about `0.615` with `episode_length ~1721` and stable optimizer metrics.
 - Late-window snapshot (~30m20s): `Steps ~18.5M`, `env/perf 0.094`, `env/score 40.600`, `proposed 191.800`, `accepted 40.600`, `episode_return 0.051`, `episode_length 1322.000`, `env/mmff_ms 1347.819`, `env/init_embed_ms 26.885`.
 - Notes: shorter horizon produced much stronger transient upside than v52 and lower MMFF time, but still failed to sustain high perf through the window.
+
+## b7491ee6 — conformer v54
+- Run window: full 30-minute live window
+- Changes: tightened novelty gate (`TFD_THRESHOLD 0.12 -> 0.14`) while keeping shortened horizon.
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.014–0.019`; `loss/clipfrac` mostly `0.13–0.139`.
+- Notable transient high: `env/perf` reached about `0.387` (below v53's transient).
+- Late-window snapshot (~29m23s): `Steps ~18.9M`, `env/perf 0.173`, `env/score 51.300`, `proposed 170.000`, `accepted 51.300`, `episode_return 0.145`, `episode_length 1742.400`, `env/mmff_ms 1372.030`, `env/init_embed_ms 21.053`.
+- Notes: tighter threshold reduced proposal acceptance and did not improve stability or peak perf versus v53; likely over-constraining novelty acceptance.
