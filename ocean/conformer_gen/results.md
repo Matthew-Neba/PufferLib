@@ -173,3 +173,11 @@
 - Representative progression: early/mid perf remained low (`~0.03 -> ~0.10`) and occasional proposal-cap collapse still occurred.
 - Late-window snapshot (~29m23s): `Steps ~19.8M`, `env/perf 0.104`, `env/score 62.333`, `proposed 196.000`, `accepted 62.333`, `episode_return 0.096`, `episode_length 1696.333`, `env/mmff_ms 1791.666`, `env/init_embed_ms 30.446`.
 - Notes: lower LR improved smoothness but did not recover the stronger transient region seen in v53; under-exploitation likely increased.
+
+## a902e182 — conformer v57
+- Run window: full 30-minute live window
+- Changes: restored `learning_rate` to `8e-5` and lowered proposal budget (`MAX_PROPOSALS 220 -> 200`) on shortened-horizon setup.
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.013–0.019`; `loss/clipfrac` mostly `0.13–0.141`.
+- Notable transient high: `env/perf` reached about `0.474` with `proposed=200` and `episode_length ~1503`.
+- Late-window snapshot (~30m17s): `Steps ~18.8M`, `env/perf 0.129`, `env/score 51.562`, `proposed 148.938`, `accepted 51.562`, `episode_return 0.118`, `episode_length 1574.000`, `env/mmff_ms 1214.616`, `env/init_embed_ms 18.198`.
+- Notes: clear improvement over v56 and better transient behavior, with lower MMFF burden; still below sustained `perf >= 1.0`.
