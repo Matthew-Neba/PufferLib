@@ -93,3 +93,11 @@
 - Notable peak snapshot (still not sustained): `env/perf 0.424`, `env/score 84.600`, `proposed 210.200`, `accepted 84.600`, `episode_return 0.341`.
 - Late-window snapshot: `Uptime ~31m25s`, `Steps ~21.6M`, `env/perf 0.221`, `env/score 58.778`, `proposed 223.444`, `accepted 58.778`, `episode_return 0.149`, `episode_length 1846.444`, `env/mmff_ms 1821.874`, `env/init_embed_ms 23.300`.
 - Notes: slight recovery vs v41 in peaks, but still well below sustained target and remains spike/collapse-prone.
+
+## 4ae8a671 — conformer v45
+- Run window: full 30-minute live window
+- Changes: `MAX_PROPOSALS 240 -> 220`, `learning_rate 9e-5 -> 8e-5` (with `TFD_THRESHOLD=0.12`).
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.012–0.020`; `loss/clipfrac` mostly `0.128–0.147`.
+- Notable transient highs: `env/perf` reached about `0.224` (no sustained high plateau).
+- Late-window snapshot: `Uptime ~30m13s`, `Steps ~22.1M`, `env/perf 0.035`, `env/score 36.667`, `proposed 220.000`, `accepted 36.667`, `episode_return -0.028`, `episode_length 1100`, `env/mmff_ms 1418.051`, `env/init_embed_ms 27.092`.
+- Notes: stability remained good, but reward still collapses after transient improvements; no sustained `perf >= 1.0`.
