@@ -141,3 +141,11 @@
 - Representative mid-window snapshot: `env/perf 0.133`, `env/score 58.683`, `proposed 101.937`, `accepted 58.683`, `episode_return 1.062`, `episode_length 2639.906`, `env/mmff_ms 2215.169`, `env/init_embed_ms 26.551`.
 - Late-window snapshot: `env/perf 0.128`, `env/score 63.267`, `proposed 210.333`, `accepted 63.267`, `episode_return 2.028`, `episode_length 1917.667`, `env/mmff_ms 1566.117`, `env/init_embed_ms 20.120`.
 - Notes: shaping boosted `episode_return` substantially, but `perf` remained low and unstable; reward signal became partially misaligned with target metric.
+
+## 6de55e81 — conformer v52
+- Run window: full 30-minute live window
+- Changes: downweighted MMFF-improvement shaping (`0.002 -> 0.0002`), only reward positive improvement, and removed improvement reward from duplicate/max-proposal paths.
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.013–0.019`; `loss/clipfrac` mostly `0.129–0.142`.
+- Mid/late representative snapshots: `env/perf` in the `0.118–0.171` range, `env/score` in the `~48–86` range, `proposed` often near cap (`~200+`), `episode_return` around `0.076–0.156`, `env/mmff_ms` around `~1826–2554`, `env/init_embed_ms` around `~24.6–51.8`.
+- End-window snapshot (~29m48s): `Steps ~18.9M`, `env/perf 0.171`, `env/score 79.529`, `proposed 208.412`, `accepted 79.529`, `episode_return 0.153`, `episode_length 2593.647`, `env/mmff_ms 1826.196`, `env/init_embed_ms 24.569`.
+- Notes: realigned reward behavior versus v51 (no reward blow-up), but still no sustained `perf >= 1.0`; collapse/plateau persists.

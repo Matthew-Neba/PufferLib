@@ -37,7 +37,7 @@
 #define NUM_ACTIONS (NUM_TORSION_ACTIONS + NUM_PROPOSE_ACTIONS)
 
 // Give the agent enough edit actions to touch every torsion once before each proposal.
-#define MAX_STEPS (12 * MAX_PROPOSALS)
+#define MAX_STEPS (8 * MAX_PROPOSALS)
 
 // observations:
 // globals: heavy atom count, torsion count, proposals, accepts, total log Gibbs score
