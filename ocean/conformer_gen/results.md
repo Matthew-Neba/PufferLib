@@ -189,3 +189,11 @@
 - Representative progression: perf rose gradually (`~0.03 -> ~0.11`) but without strong transient spikes.
 - Late-window snapshot (~30m18s): `Steps ~18.6M`, `env/perf 0.071`, `env/score 53.545`, `proposed 163.091`, `accepted 53.545`, `episode_return 0.066`, `episode_length 1429.818`, `env/mmff_ms 1381.579`, `env/init_embed_ms 21.237`.
 - Notes: looser novelty gate underperformed v57 and appears to increase low-quality acceptance pressure; no sustained uplift.
+
+## f9f237ae — conformer v59
+- Run window: full 30-minute live window
+- Changes: restored `TFD_THRESHOLD` to `0.12` and tightened PPO target KL (`0.004 -> 0.0035`).
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.013–0.019`; `loss/clipfrac` mostly `0.132–0.140`.
+- Notable transient high: `env/perf` reached about `0.507` (`proposed=200`, `episode_length ~1212`).
+- Late-window snapshot (~29m30s): `Steps ~18.6M`, `env/perf 0.068`, `env/score 48.000`, `proposed 162.889`, `accepted 48.000`, `episode_return 0.052`, `episode_length 1402.000`, `env/mmff_ms 1266.174`, `env/init_embed_ms 28.863`.
+- Notes: tighter KL improved peak transient versus v57 but worsened late-window retention; likely over-constraining adaptation after good phases.
