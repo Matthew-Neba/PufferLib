@@ -149,3 +149,11 @@
 - Mid/late representative snapshots: `env/perf` in the `0.118–0.171` range, `env/score` in the `~48–86` range, `proposed` often near cap (`~200+`), `episode_return` around `0.076–0.156`, `env/mmff_ms` around `~1826–2554`, `env/init_embed_ms` around `~24.6–51.8`.
 - End-window snapshot (~29m48s): `Steps ~18.9M`, `env/perf 0.171`, `env/score 79.529`, `proposed 208.412`, `accepted 79.529`, `episode_return 0.153`, `episode_length 2593.647`, `env/mmff_ms 1826.196`, `env/init_embed_ms 24.569`.
 - Notes: realigned reward behavior versus v51 (no reward blow-up), but still no sustained `perf >= 1.0`; collapse/plateau persists.
+
+## 2a212935 — conformer v53
+- Run window: full 30-minute live window
+- Changes: shortened episode horizon (`MAX_STEPS 12*MAX_PROPOSALS -> 8*MAX_PROPOSALS`) to cut late-episode collapse pressure.
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.013–0.019`; `loss/clipfrac` mostly `0.13–0.144`.
+- Notable transient high: `env/perf` reached about `0.615` with `episode_length ~1721` and stable optimizer metrics.
+- Late-window snapshot (~30m20s): `Steps ~18.5M`, `env/perf 0.094`, `env/score 40.600`, `proposed 191.800`, `accepted 40.600`, `episode_return 0.051`, `episode_length 1322.000`, `env/mmff_ms 1347.819`, `env/init_embed_ms 26.885`.
+- Notes: shorter horizon produced much stronger transient upside than v52 and lower MMFF time, but still failed to sustain high perf through the window.
