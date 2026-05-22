@@ -24,3 +24,11 @@
 - Notable peak snapshot: `Steps ~20.6M`, `env/perf 0.913`, `env/score 101.5`, `proposed 240`, `accepted 101.5`, `episode_return 0.845`.
 - End-of-window snapshot: `Steps ~22.8M`, `loss/kl 0.016`, `loss/clipfrac 0.129`, `env/perf 0.104`, `env/score 63.25`, `env/mmff_ms 2093`, `env/init_embed_ms 40.8`.
 - Notes: KL/clipfrac stayed controlled (major improvement), but `env/perf` was not sustained and regressed after the spike.
+
+## c9bc05ef — conformer v31
+- Run window: 30 minutes (`timeout --signal=INT 1800`)
+- Changes: `MMFF_MAX_ITERS 420 -> 500`, `ent_coef 0.0005 -> 0.0002`, `target_kl 0.006 -> 0.005`.
+- Stability: `loss/kl` stayed controlled around `0.011–0.017`; `loss/clipfrac` around `0.125–0.139`.
+- End-of-window snapshot: `Steps ~22.1M`, `env/perf 0.341`, `env/score 88.9`, `proposed 180.7`, `accepted 88.9`, `episode_return 0.269`, `episode_length 2835`, `env/mmff_ms 2089.7`, `env/init_embed_ms 23.9`.
+- Peak snapshot seen in window: `env/perf 0.386` (with `proposed 240`, `accepted 64`, `episode_return 0.271`).
+- Notes: better than v30 end-state and still stable, but `perf` remains far from sustained `>= 1.0`.
