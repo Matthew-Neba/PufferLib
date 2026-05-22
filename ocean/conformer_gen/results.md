@@ -197,3 +197,11 @@
 - Notable transient high: `env/perf` reached about `0.507` (`proposed=200`, `episode_length ~1212`).
 - Late-window snapshot (~29m30s): `Steps ~18.6M`, `env/perf 0.068`, `env/score 48.000`, `proposed 162.889`, `accepted 48.000`, `episode_return 0.052`, `episode_length 1402.000`, `env/mmff_ms 1266.174`, `env/init_embed_ms 28.863`.
 - Notes: tighter KL improved peak transient versus v57 but worsened late-window retention; likely over-constraining adaptation after good phases.
+
+## d3696e49 — conformer v60
+- Run window: full 30-minute live window
+- Changes: restored `target_kl` to `0.004` and increased entropy coefficient (`0.0001 -> 0.00015`).
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.013–0.018`; `loss/clipfrac` mostly `0.131–0.142`.
+- Representative progression: perf rose slowly (`~0.03 -> ~0.10`) with no strong transient peaks.
+- Late-window snapshot (~30m27s): `Steps ~18.4M`, `env/perf 0.096`, `env/score 38.000`, `proposed 200.000`, `accepted 38.000`, `episode_return 0.054`, `episode_length 1018.000`, `env/mmff_ms 1192.849`, `env/init_embed_ms 21.821`.
+- Notes: higher entropy reduced exploitation and did not improve stability toward sustained high perf; weaker than v57/v59 on peak quality.
