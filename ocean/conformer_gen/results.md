@@ -117,3 +117,11 @@
 - Notable transient high: `env/perf` reached about `0.329` (not sustained).
 - Late-window snapshot: `Uptime ~31m23s`, `Steps ~25.5M`, `env/perf 0.133`, `env/score 59.667`, `proposed 158.917`, `accepted 59.667`, `episode_return 0.052`, `episode_length 2376.000`, `env/mmff_ms 1432.039`, `env/init_embed_ms 21.561`.
 - Notes: higher throughput from longer horizon, but no sustained `perf >= 1.0`; still transient spike/collapse behavior.
+
+## 2b9d641b — conformer v49
+- Run window: full 30-minute live window (`horizon` reverted to 64 baseline)
+- Changes: reverted `horizon 96 -> 64` and `minibatch_size 9216 -> 8192`.
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.011–0.017`; `loss/clipfrac` mostly `0.132–0.147`.
+- Transient highs: `env/perf` reached about `0.154` (brief), with no sustained high plateau.
+- Late-window snapshot: `Uptime ~27m01s`, `Steps ~21.4M`, `env/perf 0.154`, `env/score 66.286`, `proposed 185.857`, `accepted 66.286`, `episode_return 0.072`, `episode_length 2442.000`, `env/mmff_ms 1867.703`, `env/init_embed_ms 21.656`.
+- Notes: reverting horizon removed extra throughput but did not improve sustained performance; still below sustained `perf >= 1.0`.
