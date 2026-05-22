@@ -62,3 +62,10 @@
 - Notable peak snapshot: `env/perf 0.340`, `env/score 82.400`, `proposed 231.733`, `accepted 82.400`, `episode_return 0.282`.
 - End-of-window snapshot: `Uptime ~30m18s`, `Steps ~18.8M`, `env/perf 0.340`, `env/score 82.400`, `episode_length 2139.333`, `env/mmff_ms 2183.919`, `env/init_embed_ms 22.921`.
 - Notes: throughput and stability recovered versus v33/v34, but perf remains below sustained 1.0 and still oscillatory across episodes.
+
+## 6a4eceed — conformer v37 (intermediate checkpoint)
+- Run window: partial live run (stopped at ~12 minutes to avoid low-value full window)
+- Changes: `MMFF_MAX_ITERS 600 -> 700`, `learning_rate 1e-4 -> 9e-5`.
+- Stability: remained stable with no OOM/crash loops; `loss/kl` near `0.011–0.013`, `loss/clipfrac` near `0.133–0.149`.
+- Checkpoint snapshot: `Steps ~13.7M`, `env/perf 0.101`, `env/score 39.814`, `proposed 48.791`, `accepted 39.814`, `episode_return -0.003`, `episode_length 2880`, `env/mmff_ms 1353.069`, `env/init_embed_ms 23.733`.
+- Notes: no clear improvement over v35 trajectory; reward quality still plateauing well below sustained target.
