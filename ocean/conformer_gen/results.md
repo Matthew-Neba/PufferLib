@@ -181,3 +181,11 @@
 - Notable transient high: `env/perf` reached about `0.474` with `proposed=200` and `episode_length ~1503`.
 - Late-window snapshot (~30m17s): `Steps ~18.8M`, `env/perf 0.129`, `env/score 51.562`, `proposed 148.938`, `accepted 51.562`, `episode_return 0.118`, `episode_length 1574.000`, `env/mmff_ms 1214.616`, `env/init_embed_ms 18.198`.
 - Notes: clear improvement over v56 and better transient behavior, with lower MMFF burden; still below sustained `perf >= 1.0`.
+
+## 26ef71e0 — conformer v58
+- Run window: full 30-minute live window
+- Changes: relaxed novelty threshold (`TFD_THRESHOLD 0.12 -> 0.11`) on the v57 regime.
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.013–0.019`; `loss/clipfrac` mostly `0.13–0.142`.
+- Representative progression: perf rose gradually (`~0.03 -> ~0.11`) but without strong transient spikes.
+- Late-window snapshot (~30m18s): `Steps ~18.6M`, `env/perf 0.071`, `env/score 53.545`, `proposed 163.091`, `accepted 53.545`, `episode_return 0.066`, `episode_length 1429.818`, `env/mmff_ms 1381.579`, `env/init_embed_ms 21.237`.
+- Notes: looser novelty gate underperformed v57 and appears to increase low-quality acceptance pressure; no sustained uplift.
