@@ -221,3 +221,11 @@
 - Notable transient high: `env/perf` reached about `0.474` again (similar to v61).
 - Late-window snapshot (~30m21s): `Steps ~18.7M`, `env/perf 0.082`, `env/score 47.333`, `proposed 129.333`, `accepted 47.333`, `episode_return 0.070`, `episode_length 1530.444`, `env/mmff_ms 993.548`, `env/init_embed_ms 15.470`.
 - Notes: MMFF runtime dropped modestly, but sustained performance did not improve; primary issue remains retention after transient peaks.
+
+## aa0b5c99 — conformer v63
+- Run window: full 30-minute live window
+- Changes: shortened PPO rollout horizon (`64 -> 48`) and matched minibatch (`8192 -> 6144`).
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.013–0.022`; `loss/clipfrac` mostly `0.132–0.143`.
+- Notable transient high: `env/perf` reached about `0.231` (well below v61/v62 peaks).
+- Late-window snapshot (~24m36s representative late state): `env/perf 0.084`, `env/score 51.250`, `proposed 148.062`, `accepted 51.250`, `episode_return 0.072`, `episode_length 1568.375`, `env/mmff_ms 1167.376`, `env/init_embed_ms 19.508`.
+- Notes: shorter horizon hurt throughput and did not improve retention; we should revert to `horizon=64` baseline cadence.
