@@ -40,3 +40,10 @@
 - Notable peak snapshot: `env/perf 0.529`, `env/score 102.0`, `proposed 240`, `accepted 102.0`, `episode_return 0.466`.
 - End-of-window snapshot: `Uptime ~30m31s`, `Steps ~18.8M`, `env/perf 0.179`, `env/score 80.357`, `proposed 233.786`, `accepted 80.357`, `episode_return 0.127`, `episode_length 1976.5`, `env/mmff_ms 1914.853`, `env/init_embed_ms 23.836`.
 - Notes: stronger peaks than v31 but still non-sustained; performance collapses after proposal saturation phases.
+
+## 98e87941 — conformer v33
+- Run window: long live run (manual stop after sustained samples)
+- Changes: `MAX_PROPOSALS 240 -> 200`, `NUM_PROPOSE_ACTIONS 2 -> 1`.
+- Stability: remained stable with no OOM/crash loops; `loss/kl` roughly `0.012–0.023`, `loss/clipfrac` roughly `0.126–0.160`.
+- Representative late snapshot: `Steps ~16.0M`, `env/perf 0.026`, `env/score 11.686`, `proposed 12.693`, `accepted 11.686`, `episode_return -0.082`, `episode_length 2400`, `env/mmff_ms 404.496`, `env/init_embed_ms 23.709`.
+- Notes: proposal pressure reduction was too strong; exploration/proposal throughput collapsed, and `perf` stayed far below prior runs.
