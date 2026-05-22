@@ -165,3 +165,11 @@
 - Notable transient high: `env/perf` reached about `0.387` (below v53's transient).
 - Late-window snapshot (~29m23s): `Steps ~18.9M`, `env/perf 0.173`, `env/score 51.300`, `proposed 170.000`, `accepted 51.300`, `episode_return 0.145`, `episode_length 1742.400`, `env/mmff_ms 1372.030`, `env/init_embed_ms 21.053`.
 - Notes: tighter threshold reduced proposal acceptance and did not improve stability or peak perf versus v53; likely over-constraining novelty acceptance.
+
+## 0da39b0a — conformer v56
+- Run window: full 30-minute live window
+- Changes: lowered trainer learning rate (`8e-5 -> 7e-5`) while keeping `TFD_THRESHOLD=0.12` and shortened horizon regime.
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.014–0.019`; `loss/clipfrac` mostly `0.133–0.142`.
+- Representative progression: early/mid perf remained low (`~0.03 -> ~0.10`) and occasional proposal-cap collapse still occurred.
+- Late-window snapshot (~29m23s): `Steps ~19.8M`, `env/perf 0.104`, `env/score 62.333`, `proposed 196.000`, `accepted 62.333`, `episode_return 0.096`, `episode_length 1696.333`, `env/mmff_ms 1791.666`, `env/init_embed_ms 30.446`.
+- Notes: lower LR improved smoothness but did not recover the stronger transient region seen in v53; under-exploitation likely increased.
