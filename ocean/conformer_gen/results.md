@@ -85,3 +85,11 @@
 - Peak snapshot (not sustained): `env/perf 0.430`, `env/score 80.417`, `proposed 183.833`, `accepted 80.417`, `episode_return 0.349`.
 - End-of-window snapshot: `Uptime ~30m38s`, `Steps ~23.5M`, `env/perf 0.430`, `env/score 80.417`, `episode_length 2786.667`, `env/mmff_ms 1904.027`, `env/init_embed_ms 18.243`.
 - Notes: steadier than v39 tails, but no sustained `perf >= 1.0`; this setting reduced extreme spikes and also reduced peak perf.
+
+## ddc93ab5 — conformer v43
+- Run window: full 30-minute live window (captured through ~31m uptime)
+- Changes: `learning_rate 8e-5 -> 9e-5` (with `TFD_THRESHOLD=0.12`, `MAX_PROPOSALS=240`).
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.011–0.020`; `loss/clipfrac` mostly `0.127–0.149`.
+- Notable peak snapshot (still not sustained): `env/perf 0.424`, `env/score 84.600`, `proposed 210.200`, `accepted 84.600`, `episode_return 0.341`.
+- Late-window snapshot: `Uptime ~31m25s`, `Steps ~21.6M`, `env/perf 0.221`, `env/score 58.778`, `proposed 223.444`, `accepted 58.778`, `episode_return 0.149`, `episode_length 1846.444`, `env/mmff_ms 1821.874`, `env/init_embed_ms 23.300`.
+- Notes: slight recovery vs v41 in peaks, but still well below sustained target and remains spike/collapse-prone.
