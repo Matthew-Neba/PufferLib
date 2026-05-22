@@ -205,3 +205,11 @@
 - Representative progression: perf rose slowly (`~0.03 -> ~0.10`) with no strong transient peaks.
 - Late-window snapshot (~30m27s): `Steps ~18.4M`, `env/perf 0.096`, `env/score 38.000`, `proposed 200.000`, `accepted 38.000`, `episode_return 0.054`, `episode_length 1018.000`, `env/mmff_ms 1192.849`, `env/init_embed_ms 21.821`.
 - Notes: higher entropy reduced exploitation and did not improve stability toward sustained high perf; weaker than v57/v59 on peak quality.
+
+## 88982982 — conformer v61
+- Run window: full 30-minute live window
+- Changes: restored entropy coefficient back to `0.0001` (kept `MAX_PROPOSALS=200`, `TFD_THRESHOLD=0.12`, `target_kl=0.004`).
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.013–0.018`; `loss/clipfrac` mostly `0.130–0.141`.
+- Notable transient high: `env/perf` reached about `0.474` (`proposed=200`, `accepted=55.667`, `episode_length ~1503`).
+- Late-window snapshot (~30m22s): `Steps ~18.7M`, `env/perf 0.083`, `env/score 47.267`, `proposed 139.200`, `accepted 47.267`, `episode_return 0.069`, `episode_length 1502.867`, `env/mmff_ms 1010.210`, `env/init_embed_ms 18.373`.
+- Notes: transient quality recovered versus v60, but sustain remains weak; we need to reduce terminal-minimization dominance in reward dynamics.
