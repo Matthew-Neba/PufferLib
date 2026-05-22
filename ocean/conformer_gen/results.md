@@ -133,3 +133,11 @@
 - Peak snapshot (not sustained): `Uptime ~30m33s`, `Steps ~21.5M`, `env/perf 0.298`, `env/score 76.000`, `proposed 191.300`, `accepted 76.000`, `episode_return 0.224`, `episode_length 2489.800`, `env/mmff_ms 1977.977`, `env/init_embed_ms 29.042`.
 - End-of-window snapshot: `Uptime ~30m17s`, `Steps ~21.5M`, `env/perf 0.084`, `env/score 72.250`, `proposed 178.750`, `accepted 72.250`, `episode_return 0.007`, `episode_length 2510.000`, `env/mmff_ms 1763.847`, `env/init_embed_ms 25.613`.
 - Notes: reduced per-step MMFF cost and improved transient peaks vs v49, but still no sustained `perf >= 1.0`; spike/collapse persists.
+
+## 7577d1a0 — conformer v51
+- Run window: full 30-minute live window
+- Changes: added dense per-proposal MMFF-improvement shaping and softened duplicate penalty by TFD proximity.
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.015–0.020`; `loss/clipfrac` mostly `0.13–0.15`.
+- Representative mid-window snapshot: `env/perf 0.133`, `env/score 58.683`, `proposed 101.937`, `accepted 58.683`, `episode_return 1.062`, `episode_length 2639.906`, `env/mmff_ms 2215.169`, `env/init_embed_ms 26.551`.
+- Late-window snapshot: `env/perf 0.128`, `env/score 63.267`, `proposed 210.333`, `accepted 63.267`, `episode_return 2.028`, `episode_length 1917.667`, `env/mmff_ms 1566.117`, `env/init_embed_ms 20.120`.
+- Notes: shaping boosted `episode_return` substantially, but `perf` remained low and unstable; reward signal became partially misaligned with target metric.

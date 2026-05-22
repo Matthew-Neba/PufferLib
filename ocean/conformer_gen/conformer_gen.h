@@ -26,7 +26,7 @@
 #define PROPOSE_REWARD_BONUS 0.001f
 #define EDIT_STEP_PENALTY -0.00005f
 #define DUPLICATE_PROPOSE_PENALTY -0.0003f
-#define ENERGY_IMPROVEMENT_SCALE 0.002f
+#define ENERGY_IMPROVEMENT_SCALE 0.0002f
 #define ENERGY_IMPROVEMENT_CLAMP 5.0
 
 // actions: set one non-ring torsion to one of six 60-degree buckets, or propose current conformer
@@ -699,7 +699,7 @@ static float propose_conformer(ConformerGen* env) {
 
     double energy = 0.0;
     chem_mol_energy_mmff(env->mol_handle, env->working_conf_id, &energy);
-    double improvement = clamp_double(energy_before - energy, -ENERGY_IMPROVEMENT_CLAMP, ENERGY_IMPROVEMENT_CLAMP);
+    double improvement = clamp_double(energy_before - energy, 0.0, ENERGY_IMPROVEMENT_CLAMP);
     float improvement_reward = (float)(improvement * (double)ENERGY_IMPROVEMENT_SCALE);
 
     // Log-space Gibbs contribution for this proposal. make sure we cap it so that we dont get NANs for really low
@@ -734,10 +734,10 @@ static float propose_conformer(ConformerGen* env) {
         // Scale duplicate penalty by how close this is to prior accepted conformers.
         double novelty_frac = clamp_double(min_tfd / TFD_THRESHOLD, 0.0, 1.0);
         float duplicate_penalty = DUPLICATE_PROPOSE_PENALTY * (float)(1.0 + (1.0 - novelty_frac));
-        return duplicate_penalty + improvement_reward;
+        return duplicate_penalty;
     }
     if (env->num_accepted >= MAX_PROPOSALS) {
-        return DUPLICATE_PROPOSE_PENALTY + improvement_reward;
+        return DUPLICATE_PROPOSE_PENALTY;
     }
 
     int conf_id = -1;
