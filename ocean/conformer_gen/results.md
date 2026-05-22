@@ -101,3 +101,11 @@
 - Notable transient highs: `env/perf` reached about `0.224` (no sustained high plateau).
 - Late-window snapshot: `Uptime ~30m13s`, `Steps ~22.1M`, `env/perf 0.035`, `env/score 36.667`, `proposed 220.000`, `accepted 36.667`, `episode_return -0.028`, `episode_length 1100`, `env/mmff_ms 1418.051`, `env/init_embed_ms 27.092`.
 - Notes: stability remained good, but reward still collapses after transient improvements; no sustained `perf >= 1.0`.
+
+## d64a1686 — conformer v46
+- Run window: full 30-minute live window
+- Changes: tightened trainer KL target (`target_kl 0.005 -> 0.004`) with same env-side setup as v45.
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.012–0.017`; `loss/clipfrac` mostly `0.131–0.147`.
+- Notable transient high: `env/perf` reached about `0.329` (still brief).
+- Late-window snapshot: `Uptime ~27m14s`, `Steps ~21.5M`, `env/perf 0.165`, `env/score 76.000`, `proposed 185.923`, `accepted 76.000`, `episode_return 0.094`, `episode_length 2482.231`, `env/mmff_ms 1859.500`, `env/init_embed_ms 22.466`.
+- Notes: tighter KL reduced some drift but did not produce sustained `perf >= 1.0`; behavior remains spike/collapse.
