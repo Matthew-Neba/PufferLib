@@ -47,3 +47,10 @@
 - Stability: remained stable with no OOM/crash loops; `loss/kl` roughly `0.012–0.023`, `loss/clipfrac` roughly `0.126–0.160`.
 - Representative late snapshot: `Steps ~16.0M`, `env/perf 0.026`, `env/score 11.686`, `proposed 12.693`, `accepted 11.686`, `episode_return -0.082`, `episode_length 2400`, `env/mmff_ms 404.496`, `env/init_embed_ms 23.709`.
 - Notes: proposal pressure reduction was too strong; exploration/proposal throughput collapsed, and `perf` stayed far below prior runs.
+
+## ac344727 — conformer v34
+- Run window: early-stop validation window (manual interrupt after stable representative samples)
+- Changes: restored `MAX_PROPOSALS` to `240` while keeping `NUM_PROPOSE_ACTIONS = 1`.
+- Stability: no OOM/crash loop; `loss/kl` around `0.013`, `loss/clipfrac` around `0.129–0.138`.
+- Representative snapshot: `Steps ~4.8M`, `env/perf 0.024`, `env/score 8.129`, `proposed 8.404`, `accepted 8.129`, `episode_return -0.112`, `episode_length 2880`, `env/mmff_ms 304.295`, `env/init_embed_ms 23.616`.
+- Notes: still too little proposal throughput; underexplores and underperforms.
