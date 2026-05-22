@@ -213,3 +213,11 @@
 - Notable transient high: `env/perf` reached about `0.474` (`proposed=200`, `accepted=55.667`, `episode_length ~1503`).
 - Late-window snapshot (~30m22s): `Steps ~18.7M`, `env/perf 0.083`, `env/score 47.267`, `proposed 139.200`, `accepted 47.267`, `episode_return 0.069`, `episode_length 1502.867`, `env/mmff_ms 1010.210`, `env/init_embed_ms 18.373`.
 - Notes: transient quality recovered versus v60, but sustain remains weak; we need to reduce terminal-minimization dominance in reward dynamics.
+
+## 1b80be11 — conformer v62
+- Run window: full 30-minute live window
+- Changes: reduced terminal minimization effort (`MMFF_MAX_ITERS 700 -> 500`).
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.013–0.020`; `loss/clipfrac` mostly `0.132–0.140`.
+- Notable transient high: `env/perf` reached about `0.474` again (similar to v61).
+- Late-window snapshot (~30m21s): `Steps ~18.7M`, `env/perf 0.082`, `env/score 47.333`, `proposed 129.333`, `accepted 47.333`, `episode_return 0.070`, `episode_length 1530.444`, `env/mmff_ms 993.548`, `env/init_embed_ms 15.470`.
+- Notes: MMFF runtime dropped modestly, but sustained performance did not improve; primary issue remains retention after transient peaks.
