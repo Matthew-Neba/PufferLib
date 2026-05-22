@@ -77,3 +77,11 @@
 - Peak snapshot (not sustained): `env/perf 2.760`, `env/score 77.500`, `proposed 220.000`, `accepted 77.500`, `episode_return 2.681`.
 - Late-window snapshot: `Uptime ~29m37s`, `Steps ~20.3M`, `env/perf 0.189`, `env/score 79.118`, `proposed 189.059`, `accepted 79.118`, `episode_return 0.118`, `episode_length 2528.412`, `env/mmff_ms 1976.801`, `env/init_embed_ms 21.352`.
 - Notes: first run to exceed `perf >= 1.0`, but only as a transient spike; not sustained.
+
+## f248edce — conformer v41
+- Run window: full 30-minute live window
+- Changes: `MAX_PROPOSALS 220 -> 240`, `learning_rate 9e-5 -> 8e-5`, kept `TFD_THRESHOLD=0.12`.
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.011–0.018`; `loss/clipfrac` mostly `0.132–0.149`.
+- Peak snapshot (not sustained): `env/perf 0.430`, `env/score 80.417`, `proposed 183.833`, `accepted 80.417`, `episode_return 0.349`.
+- End-of-window snapshot: `Uptime ~30m38s`, `Steps ~23.5M`, `env/perf 0.430`, `env/score 80.417`, `episode_length 2786.667`, `env/mmff_ms 1904.027`, `env/init_embed_ms 18.243`.
+- Notes: steadier than v39 tails, but no sustained `perf >= 1.0`; this setting reduced extreme spikes and also reduced peak perf.
