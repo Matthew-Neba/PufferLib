@@ -69,3 +69,11 @@
 - Stability: remained stable with no OOM/crash loops; `loss/kl` near `0.011–0.013`, `loss/clipfrac` near `0.133–0.149`.
 - Checkpoint snapshot: `Steps ~13.7M`, `env/perf 0.101`, `env/score 39.814`, `proposed 48.791`, `accepted 39.814`, `episode_return -0.003`, `episode_length 2880`, `env/mmff_ms 1353.069`, `env/init_embed_ms 23.733`.
 - Notes: no clear improvement over v35 trajectory; reward quality still plateauing well below sustained target.
+
+## 25478040 — conformer v39
+- Run window: near-full 30-minute live window (captured through ~29m40s)
+- Changes: `TFD_THRESHOLD 0.10 -> 0.12`, `MAX_PROPOSALS 240 -> 220`.
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.011–0.019`; `loss/clipfrac` mostly `0.131–0.149`.
+- Peak snapshot (not sustained): `env/perf 2.760`, `env/score 77.500`, `proposed 220.000`, `accepted 77.500`, `episode_return 2.681`.
+- Late-window snapshot: `Uptime ~29m37s`, `Steps ~20.3M`, `env/perf 0.189`, `env/score 79.118`, `proposed 189.059`, `accepted 79.118`, `episode_return 0.118`, `episode_length 2528.412`, `env/mmff_ms 1976.801`, `env/init_embed_ms 21.352`.
+- Notes: first run to exceed `perf >= 1.0`, but only as a transient spike; not sustained.
