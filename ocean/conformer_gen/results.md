@@ -54,3 +54,11 @@
 - Stability: no OOM/crash loop; `loss/kl` around `0.013`, `loss/clipfrac` around `0.129–0.138`.
 - Representative snapshot: `Steps ~4.8M`, `env/perf 0.024`, `env/score 8.129`, `proposed 8.404`, `accepted 8.129`, `episode_return -0.112`, `episode_length 2880`, `env/mmff_ms 304.295`, `env/init_embed_ms 23.616`.
 - Notes: still too little proposal throughput; underexplores and underperforms.
+
+## 0f6b4b3f — conformer v35
+- Run window: full 30-minute live window (manual stop after crossing 30m uptime)
+- Changes: restored `NUM_PROPOSE_ACTIONS 1 -> 2` (kept `MAX_PROPOSALS=240`, `MMFF_MAX_ITERS=600`, `learning_rate=1e-4`).
+- Stability: no OOM/crash loops; `loss/kl` generally `0.010–0.018`; `loss/clipfrac` generally `0.129–0.145`.
+- Notable peak snapshot: `env/perf 0.340`, `env/score 82.400`, `proposed 231.733`, `accepted 82.400`, `episode_return 0.282`.
+- End-of-window snapshot: `Uptime ~30m18s`, `Steps ~18.8M`, `env/perf 0.340`, `env/score 82.400`, `episode_length 2139.333`, `env/mmff_ms 2183.919`, `env/init_embed_ms 22.921`.
+- Notes: throughput and stability recovered versus v33/v34, but perf remains below sustained 1.0 and still oscillatory across episodes.
