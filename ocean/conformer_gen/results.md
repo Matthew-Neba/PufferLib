@@ -32,3 +32,11 @@
 - End-of-window snapshot: `Steps ~22.1M`, `env/perf 0.341`, `env/score 88.9`, `proposed 180.7`, `accepted 88.9`, `episode_return 0.269`, `episode_length 2835`, `env/mmff_ms 2089.7`, `env/init_embed_ms 23.9`.
 - Peak snapshot seen in window: `env/perf 0.386` (with `proposed 240`, `accepted 64`, `episode_return 0.271`).
 - Notes: better than v30 end-state and still stable, but `perf` remains far from sustained `>= 1.0`.
+
+## 44429e64 — conformer v32
+- Run window: 30 minutes (`timeout --signal=INT 1800`, stopped at ~30m)
+- Changes: `MMFF_MAX_ITERS 500 -> 600`, `learning_rate 8e-5 -> 1e-4`.
+- Stability: `loss/kl` stayed around `0.011–0.018`; `loss/clipfrac` around `0.127–0.139`; no OOM/crash loops.
+- Notable peak snapshot: `env/perf 0.529`, `env/score 102.0`, `proposed 240`, `accepted 102.0`, `episode_return 0.466`.
+- End-of-window snapshot: `Uptime ~30m31s`, `Steps ~18.8M`, `env/perf 0.179`, `env/score 80.357`, `proposed 233.786`, `accepted 80.357`, `episode_return 0.127`, `episode_length 1976.5`, `env/mmff_ms 1914.853`, `env/init_embed_ms 23.836`.
+- Notes: stronger peaks than v31 but still non-sustained; performance collapses after proposal saturation phases.
