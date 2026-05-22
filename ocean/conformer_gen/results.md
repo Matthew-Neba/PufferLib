@@ -109,3 +109,11 @@
 - Notable transient high: `env/perf` reached about `0.329` (still brief).
 - Late-window snapshot: `Uptime ~27m14s`, `Steps ~21.5M`, `env/perf 0.165`, `env/score 76.000`, `proposed 185.923`, `accepted 76.000`, `episode_return 0.094`, `episode_length 2482.231`, `env/mmff_ms 1859.500`, `env/init_embed_ms 22.466`.
 - Notes: tighter KL reduced some drift but did not produce sustained `perf >= 1.0`; behavior remains spike/collapse.
+
+## 8de23f43 — conformer v48
+- Run window: full 30-minute live window (captured through ~31m uptime)
+- Changes: fixed batch divisibility for long-horizon setup (`horizon=96`, `minibatch_size 8192 -> 9216`) with low entropy.
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.012–0.017`; `loss/clipfrac` mostly `0.133–0.149`.
+- Notable transient high: `env/perf` reached about `0.329` (not sustained).
+- Late-window snapshot: `Uptime ~31m23s`, `Steps ~25.5M`, `env/perf 0.133`, `env/score 59.667`, `proposed 158.917`, `accepted 59.667`, `episode_return 0.052`, `episode_length 2376.000`, `env/mmff_ms 1432.039`, `env/init_embed_ms 21.561`.
+- Notes: higher throughput from longer horizon, but no sustained `perf >= 1.0`; still transient spike/collapse behavior.
