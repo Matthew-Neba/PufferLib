@@ -125,3 +125,11 @@
 - Transient highs: `env/perf` reached about `0.154` (brief), with no sustained high plateau.
 - Late-window snapshot: `Uptime ~27m01s`, `Steps ~21.4M`, `env/perf 0.154`, `env/score 66.286`, `proposed 185.857`, `accepted 66.286`, `episode_return 0.072`, `episode_length 2442.000`, `env/mmff_ms 1867.703`, `env/init_embed_ms 21.656`.
 - Notes: reverting horizon removed extra throughput but did not improve sustained performance; still below sustained `perf >= 1.0`.
+
+## 25c2b3d7 — conformer v50
+- Run window: full 30-minute live window
+- Changes: reduced intermediate minimization pressure (`MMFF_INTERMEDIATE_ITERS 8 -> 4`) on top of v49 settings.
+- Stability: no OOM/crash loops; `loss/kl` mostly `0.012–0.019`; `loss/clipfrac` mostly `0.126–0.136`.
+- Peak snapshot (not sustained): `Uptime ~30m33s`, `Steps ~21.5M`, `env/perf 0.298`, `env/score 76.000`, `proposed 191.300`, `accepted 76.000`, `episode_return 0.224`, `episode_length 2489.800`, `env/mmff_ms 1977.977`, `env/init_embed_ms 29.042`.
+- End-of-window snapshot: `Uptime ~30m17s`, `Steps ~21.5M`, `env/perf 0.084`, `env/score 72.250`, `proposed 178.750`, `accepted 72.250`, `episode_return 0.007`, `episode_length 2510.000`, `env/mmff_ms 1763.847`, `env/init_embed_ms 25.613`.
+- Notes: reduced per-step MMFF cost and improved transient peaks vs v49, but still no sustained `perf >= 1.0`; spike/collapse persists.

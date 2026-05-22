@@ -26,6 +26,8 @@
 #define PROPOSE_REWARD_BONUS 0.001f
 #define EDIT_STEP_PENALTY -0.00005f
 #define DUPLICATE_PROPOSE_PENALTY -0.0003f
+#define ENERGY_IMPROVEMENT_SCALE 0.002f
+#define ENERGY_IMPROVEMENT_CLAMP 5.0
 
 // actions: set one non-ring torsion to one of six 60-degree buckets, or propose current conformer
 #define ACTIONS_PER_TORSION 6
@@ -123,6 +125,13 @@ static double monotonic_ms(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (double)ts.tv_sec * 1000.0 + (double)ts.tv_nsec / 1000000.0;
+}
+
+// Clamp a scalar to [lo, hi].
+static double clamp_double(double v, double lo, double hi) {
+    if (v < lo) return lo;
+    if (v > hi) return hi;
+    return v;
 }
 
 // Compute log(exp(a) + exp(b)) without avoidable overflow or underflow.
@@ -681,12 +690,17 @@ static float propose_conformer(ConformerGen* env) {
         chem_mol_set_torsion_bucket(env->mol_handle, i, env->current_torsion_bucket[i]);
     }
 
+    double energy_before = 0.0;
+    chem_mol_energy_mmff(env->mol_handle, env->working_conf_id, &energy_before);
+
     double mmff_start_ms = monotonic_ms();
     chem_mol_minimize_mmff_conf(env->mol_handle, env->working_conf_id, MMFF_INTERMEDIATE_ITERS);
     env->episode_mmff_ms += monotonic_ms() - mmff_start_ms;
 
     double energy = 0.0;
     chem_mol_energy_mmff(env->mol_handle, env->working_conf_id, &energy);
+    double improvement = clamp_double(energy_before - energy, -ENERGY_IMPROVEMENT_CLAMP, ENERGY_IMPROVEMENT_CLAMP);
+    float improvement_reward = (float)(improvement * (double)ENERGY_IMPROVEMENT_SCALE);
 
     // Log-space Gibbs contribution for this proposal. make sure we cap it so that we dont get NANs for really low
     // energies
@@ -701,10 +715,14 @@ static float propose_conformer(ConformerGen* env) {
     }
 
     bool novel = true;
+    double min_tfd = 1e9;
     for (int i = 0; i < env->num_accepted; i++) {
         double tfd = 0.0;
         chem_mol_tfd_between_conformers(
             env->mol_handle, env->working_conf_id, env->accepted_conf_ids[i], &tfd);
+        if (tfd < min_tfd) {
+            min_tfd = tfd;
+        }
         if (tfd < TFD_THRESHOLD) {
             novel = false;
             break;
@@ -713,11 +731,13 @@ static float propose_conformer(ConformerGen* env) {
 
     env->num_proposed += 1;
     if (!novel) {
-        // Duplicate-like proposal: discourage spam proposals.
-        return DUPLICATE_PROPOSE_PENALTY;
+        // Scale duplicate penalty by how close this is to prior accepted conformers.
+        double novelty_frac = clamp_double(min_tfd / TFD_THRESHOLD, 0.0, 1.0);
+        float duplicate_penalty = DUPLICATE_PROPOSE_PENALTY * (float)(1.0 + (1.0 - novelty_frac));
+        return duplicate_penalty + improvement_reward;
     }
     if (env->num_accepted >= MAX_PROPOSALS) {
-        return DUPLICATE_PROPOSE_PENALTY;
+        return DUPLICATE_PROPOSE_PENALTY + improvement_reward;
     }
 
     int conf_id = -1;
@@ -736,7 +756,7 @@ static float propose_conformer(ConformerGen* env) {
     if (!isfinite(reward)) {
         return fail_episode(env, "non-finite reward from Gibbs update");
     }
-    return propose_bonus + (float)reward;
+    return propose_bonus + (float)reward + improvement_reward;
 }
 
 // Apply the agent action as either a torsion edit or conformer proposal. returns the reward
