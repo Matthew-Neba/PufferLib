@@ -477,16 +477,6 @@ bool chem_mol_num_nonring_rotatable_torsions(const ChemMol* mol, int* out_num_to
     }
 }
 
-bool chem_mol_num_conformers(const ChemMol* mol, int* out_num_conformers) {
-    try {
-        *out_num_conformers = (int)mol->mol->getNumConformers();
-        return true;
-    } catch (...) {
-        BOOST_LOG(rdWarningLog) << "chem_mol_num_conformers failed" << std::endl;
-        std::abort();
-    }
-}
-
 bool chem_mol_get_atomic_numbers(const ChemMol* mol, int* out_atomic_numbers, int max_atoms, int* out_written) {
     try {
         int written = 0;
@@ -631,14 +621,53 @@ bool chem_mol_minimize_mmff_conf(ChemMol* mol, int conf_id, int max_iters) {
     }
 }
 
-bool chem_mol_minimize_mmff_all_conformers(ChemMol* mol, int max_iters, int num_threads) {
+bool chem_mol_minimize_mmff_all_conformers(
+        ChemMol* mol,
+        int max_iters,
+        int num_threads,
+        const int* conf_ids,
+        int num_conf_ids,
+        double* out_energies) {
     try {
+        std::vector<int> optimized_conf_ids;
+        optimized_conf_ids.reserve(mol->mol->getNumConformers());
+        for (auto conf = mol->mol->beginConformers(); conf != mol->mol->endConformers(); ++conf) {
+            optimized_conf_ids.push_back((int)(*conf)->getId());
+        }
+
         std::vector<std::pair<int, double>> results;
         RDKit::MMFF::MMFFOptimizeMoleculeConfs(*mol->mol, results, num_threads, max_iters, "MMFF94s", 10.0, true);
+        if (results.size() != optimized_conf_ids.size()) {
+            BOOST_LOG(rdWarningLog) << "chem_mol_minimize_mmff_all_conformers result count mismatch"
+                                    << std::endl;
+            std::abort();
+        }
+
         for (const auto& result : results) {
             if (result.first < 0) {
                 BOOST_LOG(rdWarningLog) << "chem_mol_minimize_mmff_all_conformers failed status=" << result.first
                                         << " num_threads=" << num_threads << std::endl;
+                std::abort();
+            }
+            if (!std::isfinite(result.second)) {
+                BOOST_LOG(rdWarningLog) << "chem_mol_minimize_mmff_all_conformers returned non-finite energy"
+                                        << std::endl;
+                std::abort();
+            }
+        }
+
+        for (int i = 0; i < num_conf_ids; i++) {
+            bool found = false;
+            for (size_t j = 0; j < optimized_conf_ids.size(); j++) {
+                if (optimized_conf_ids[j] == conf_ids[i]) {
+                    out_energies[i] = results[j].second;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                BOOST_LOG(rdWarningLog) << "chem_mol_minimize_mmff_all_conformers missing conf_id="
+                                        << conf_ids[i] << std::endl;
                 std::abort();
             }
         }

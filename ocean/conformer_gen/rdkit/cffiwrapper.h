@@ -32,15 +32,21 @@ bool chem_mol_free(ChemMol* mol);
 
 bool chem_mol_num_heavy_atoms(const ChemMol* mol, int* out_num_heavy_atoms);
 bool chem_mol_num_nonring_rotatable_torsions(const ChemMol* mol, int* out_num_torsions);
-bool chem_mol_num_conformers(const ChemMol* mol, int* out_num_conformers);
 bool chem_mol_get_atomic_numbers(const ChemMol* mol, int* out_atomic_numbers, int max_atoms, int* out_written);
 
+// Returns false only when RDKit cannot embed the molecule for this seed; callers may retry with another seed.
 bool chem_mol_init_conformer(ChemMol* mol, unsigned int seed, int* out_conf_id);
 bool chem_mol_copy_conformer(ChemMol* mol, int* out_conf_id);
 bool chem_mol_set_torsion_bucket(ChemMol* mol, int torsion_idx, int bucket);
 bool chem_mol_get_torsion_bucket(const ChemMol* mol, int torsion_idx, int* out_bucket);
 bool chem_mol_minimize_mmff_conf(ChemMol* mol, int conf_id, int max_iters);
-bool chem_mol_minimize_mmff_all_conformers(ChemMol* mol, int max_iters, int num_threads);
+bool chem_mol_minimize_mmff_all_conformers(
+        ChemMol* mol,
+        int max_iters,
+        int num_threads,
+        const int* conf_ids,
+        int num_conf_ids,
+        double* out_energies);
 bool chem_mol_energy_mmff(ChemMol* mol, int conf_id, double* out_energy);
 
 bool chem_mol_get_torsion_atoms(const ChemMol* mol, int torsion_idx, int* out_atoms4);

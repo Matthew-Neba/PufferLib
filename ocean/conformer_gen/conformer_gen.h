@@ -20,19 +20,17 @@
 #define MAX_PROPOSALS 200
 #define MMFF_MAX_ITERS 500
 #define MMFF_INTERMEDIATE_ITERS 4
-#define TFD_THRESHOLD 0.12
+#define TFD_THRESHOLD 0.10
 #define COORD_SCALE 10.0f
 #define LOG_GIBBS_FLOOR -100.0
 #define PROPOSE_REWARD_BONUS 0.001f
-#define EDIT_STEP_PENALTY -0.00005f
-#define DUPLICATE_PROPOSE_PENALTY -0.0003f
-#define ENERGY_IMPROVEMENT_SCALE 0.0002f
-#define ENERGY_IMPROVEMENT_CLAMP 5.0
+#define DUPLICATE_PROPOSE_PENALTY (-PROPOSE_REWARD_BONUS)
+#define OUT_OF_BOUNDS_EDIT_PENALTY -0.0002f
 
 // actions: set one non-ring torsion to one of six 60-degree buckets, or propose current conformer
 #define ACTIONS_PER_TORSION 6
 #define NUM_TORSION_ACTIONS (ACTIONS_PER_TORSION * MAX_NONRING_ROTATABLE_TORSIONS)
-#define NUM_PROPOSE_ACTIONS 2
+#define NUM_PROPOSE_ACTIONS 1
 #define ACTION_PROPOSE NUM_TORSION_ACTIONS
 #define NUM_ACTIONS (NUM_TORSION_ACTIONS + NUM_PROPOSE_ACTIONS)
 
@@ -104,10 +102,8 @@ typedef struct {
     int working_conf_id;
     int n_heavy_atoms;
     int n_nonring_rotatable_torsions;
-    int valid_atom_mask[MAX_HEAVY_ATOMS];
     int atomic_numbers[MAX_HEAVY_ATOMS];
     int nonring_rotatable_torsion_atoms[MAX_NONRING_ROTATABLE_TORSIONS][4];
-    int valid_nonring_rotatable_torsion_mask[MAX_NONRING_ROTATABLE_TORSIONS];
     double E0;
     double Z0;
     double tau;
@@ -127,13 +123,6 @@ static double monotonic_ms(void) {
     return (double)ts.tv_sec * 1000.0 + (double)ts.tv_nsec / 1000000.0;
 }
 
-// Clamp a scalar to [lo, hi].
-static double clamp_double(double v, double lo, double hi) {
-    if (v < lo) return lo;
-    if (v > hi) return hi;
-    return v;
-}
-
 // Compute log(exp(a) + exp(b)) without avoidable overflow or underflow.
 static double logaddexp_stable(double a, double b) {
     if (isinf(a) && a < 0.0 && isinf(b) && b < 0.0) {
@@ -149,6 +138,12 @@ static double logaddexp_stable(double a, double b) {
         return a + log1p(exp(b - a));
     }
     return b + log1p(exp(a - b));
+}
+
+// Normalized log Gibbs contribution for one conformer energy.
+static double log_gibbs_contribution(ConformerGen* env, double energy) {
+    double log_contribution = -((energy - env->E0) / env->tau) - log(env->Z0);
+    return log_contribution < LOG_GIBBS_FLOOR ? LOG_GIBBS_FLOOR : log_contribution;
 }
 
 // Check whether a string ends with the given suffix.
@@ -409,7 +404,7 @@ static float torsion_bucket_radians(int bucket) {
 
 // Write one atom's atomic number and coordinates into a torsion observation slot, (leave at 0 if our current molecule does not have the atom)
 static void write_atom_feature(float* observations, int offset, ConformerGen* env, int atom_idx) {
-    if (!env->valid_atom_mask[atom_idx]) {
+    if (atom_idx < 0 || atom_idx >= env->n_heavy_atoms) {
         return;
     }
     
@@ -472,7 +467,7 @@ static void compute_observations(ConformerGen* env) {
 
     for (int atom_idx = 0; atom_idx < env->n_heavy_atoms; atom_idx++) {
         int offset = ATOM_OBS_OFFSET + atom_idx * ATOM_OBS_SIZE;
-        env->observations[offset + 0] = (float)env->valid_atom_mask[atom_idx];
+        env->observations[offset + 0] = 1.0f;
         env->observations[offset + 1] = (float)env->atomic_numbers[atom_idx];
         env->observations[offset + 2] = env->working_coords[atom_idx][0];
         env->observations[offset + 3] = env->working_coords[atom_idx][1];
@@ -481,7 +476,7 @@ static void compute_observations(ConformerGen* env) {
 
     for (int torsion_idx = 0; torsion_idx < env->n_nonring_rotatable_torsions; torsion_idx++) {
         int offset = TORSION_OBS_OFFSET + torsion_idx * TORSION_OBS_SIZE;
-        env->observations[offset + 0] = (float)env->valid_nonring_rotatable_torsion_mask[torsion_idx];
+        env->observations[offset + 0] = 1.0f;
 
         int feature_offset = offset + 1;
         for (int atom_slot = 0; atom_slot < 4; atom_slot++) {
@@ -553,29 +548,29 @@ static float fail_episode(ConformerGen* env, const char* message) {
 
 // Minimize accepted conformers and compute the final log Gibbs score.
 static void finalize_accepted_conformers(ConformerGen* env) {
-    if (env->num_accepted <= 0) {
-        env->finalized_log_gibbs_score = 0.0;
+    if (env->num_accepted == 0) {
+        env->finalized_log_gibbs_score = LOG_GIBBS_FLOOR;
         return;
     }
 
     double mmff_start_ms = monotonic_ms();
 
-    chem_mol_minimize_mmff_all_conformers(env->mol_handle, MMFF_MAX_ITERS, 0);
+    // the wrapper function will fill this with arr with all the accepted conformers minimized energies
+    double energies[MAX_PROPOSALS];
+    chem_mol_minimize_mmff_all_conformers(
+        env->mol_handle,
+        MMFF_MAX_ITERS,
+        0,
+        env->accepted_conf_ids,
+        env->num_accepted,
+        energies);
     env->episode_mmff_ms += monotonic_ms() - mmff_start_ms;
 
-    double final_log_score = 0.0;
-    bool have_score = false;
-    for (int i = 0; i < env->num_accepted; i++) {
-        double energy = 0.0;
-        chem_mol_energy_mmff(env->mol_handle, env->accepted_conf_ids[i], &energy);
-        double log_contribution = -((energy - env->E0) / env->tau) - log(env->Z0);
-        if (log_contribution < LOG_GIBBS_FLOOR) {
-            log_contribution = LOG_GIBBS_FLOOR;
-        }
-        final_log_score = have_score ? logaddexp_stable(final_log_score, log_contribution) : log_contribution;
-        have_score = true;
+    double final_log_score = log_gibbs_contribution(env, energies[0]);
+    for (int i = 1; i < env->num_accepted; i++) {
+        final_log_score = logaddexp_stable(final_log_score, log_gibbs_contribution(env, energies[i]));
     }
-    env->finalized_log_gibbs_score = have_score ? final_log_score : 0.0;
+    env->finalized_log_gibbs_score = final_log_score;
 }
 
 // Build the selected molecule in RDKit and initialize environment molecule state.
@@ -606,9 +601,6 @@ static void load_selected_molecule(ConformerGen* env, const ConformerMolecule* m
         abort();
     }
 
-    for (int i = 0; i < env->n_heavy_atoms; i++) {
-        env->valid_atom_mask[i] = 1;
-    }
     int written_atomic_numbers = 0;
     chem_mol_get_atomic_numbers(env->mol_handle, env->atomic_numbers, MAX_HEAVY_ATOMS, &written_atomic_numbers);
     if (written_atomic_numbers != env->n_heavy_atoms) {
@@ -617,7 +609,6 @@ static void load_selected_molecule(ConformerGen* env, const ConformerMolecule* m
     }
 
     for (int i = 0; i < env->n_nonring_rotatable_torsions; i++) {
-        env->valid_nonring_rotatable_torsion_mask[i] = 1;
         chem_mol_get_torsion_atoms(env->mol_handle, i, env->nonring_rotatable_torsion_atoms[i]);
     }
 
@@ -653,16 +644,14 @@ void c_reset(ConformerGen* env) {
     env->episode_return = 0.0f;
     env->num_proposed = 0;
     env->num_accepted = 0;
-    env->total_log_gibbs_score = 0.0;
-    env->finalized_log_gibbs_score = 0.0;
+    env->total_log_gibbs_score = LOG_GIBBS_FLOOR;
+    env->finalized_log_gibbs_score = LOG_GIBBS_FLOOR;
     env->pending_reset = 0;
     env->episode_mmff_ms = 0.0;
     env->episode_init_embed_ms = 0.0;
 
-    memset(env->valid_atom_mask, 0, sizeof(env->valid_atom_mask));
     memset(env->atomic_numbers, 0, sizeof(env->atomic_numbers));
     memset(env->nonring_rotatable_torsion_atoms, 0, sizeof(env->nonring_rotatable_torsion_atoms));
-    memset(env->valid_nonring_rotatable_torsion_mask, 0, sizeof(env->valid_nonring_rotatable_torsion_mask));
     memset(env->accepted_conf_ids, 0, sizeof(env->accepted_conf_ids));
     memset(env->current_torsion_bucket, 0, sizeof(env->current_torsion_bucket));
     memset(env->working_coords, 0, sizeof(env->working_coords));
@@ -683,15 +672,8 @@ void c_reset(ConformerGen* env) {
 static float propose_conformer(ConformerGen* env) {
     const float propose_bonus = PROPOSE_REWARD_BONUS;
     for (int i = 0; i < env->n_nonring_rotatable_torsions; i++) {
-        if (!env->valid_nonring_rotatable_torsion_mask[i]) {
-            continue;
-        }
-
         chem_mol_set_torsion_bucket(env->mol_handle, i, env->current_torsion_bucket[i]);
     }
-
-    double energy_before = 0.0;
-    chem_mol_energy_mmff(env->mol_handle, env->working_conf_id, &energy_before);
 
     double mmff_start_ms = monotonic_ms();
     chem_mol_minimize_mmff_conf(env->mol_handle, env->working_conf_id, MMFF_INTERMEDIATE_ITERS);
@@ -699,30 +681,19 @@ static float propose_conformer(ConformerGen* env) {
 
     double energy = 0.0;
     chem_mol_energy_mmff(env->mol_handle, env->working_conf_id, &energy);
-    double improvement = clamp_double(energy_before - energy, 0.0, ENERGY_IMPROVEMENT_CLAMP);
-    float improvement_reward = (float)(improvement * (double)ENERGY_IMPROVEMENT_SCALE);
 
-    // Log-space Gibbs contribution for this proposal. make sure we cap it so that we dont get NANs for really low
-    // energies
-    double log_contribution = -((energy - env->E0) / env->tau) - log(env->Z0);
-    if (log_contribution < LOG_GIBBS_FLOOR) {
-        log_contribution = LOG_GIBBS_FLOOR;
-    }
-    
+    // Log-space Gibbs contribution for this proposal.
+    double log_contribution = log_gibbs_contribution(env, energy);
     double gibbs_mass = exp(log_contribution);
     if (!isfinite(gibbs_mass)) {
         return fail_episode(env, "non-finite Gibbs mass");
     }
 
     bool novel = true;
-    double min_tfd = 1e9;
     for (int i = 0; i < env->num_accepted; i++) {
         double tfd = 0.0;
         chem_mol_tfd_between_conformers(
             env->mol_handle, env->working_conf_id, env->accepted_conf_ids[i], &tfd);
-        if (tfd < min_tfd) {
-            min_tfd = tfd;
-        }
         if (tfd < TFD_THRESHOLD) {
             novel = false;
             break;
@@ -731,13 +702,10 @@ static float propose_conformer(ConformerGen* env) {
 
     env->num_proposed += 1;
     if (!novel) {
-        // Scale duplicate penalty by how close this is to prior accepted conformers.
-        double novelty_frac = clamp_double(min_tfd / TFD_THRESHOLD, 0.0, 1.0);
-        float duplicate_penalty = DUPLICATE_PROPOSE_PENALTY * (float)(1.0 + (1.0 - novelty_frac));
-        return duplicate_penalty;
+        return propose_bonus + DUPLICATE_PROPOSE_PENALTY;
     }
     if (env->num_accepted >= MAX_PROPOSALS) {
-        return DUPLICATE_PROPOSE_PENALTY;
+        return propose_bonus + DUPLICATE_PROPOSE_PENALTY;
     }
 
     int conf_id = -1;
@@ -747,16 +715,16 @@ static float propose_conformer(ConformerGen* env) {
     env->num_accepted += 1;
 
     // Keep online total log Gibbs score for observations/diagnostics.
-    env->total_log_gibbs_score = (env->num_accepted > 1) ?
-        logaddexp_stable(env->total_log_gibbs_score, log_contribution) :
-        log_contribution;
+    env->total_log_gibbs_score = env->num_accepted == 1 ?
+        log_contribution :
+        logaddexp_stable(env->total_log_gibbs_score, log_contribution);
 
     // TorsionNet-like step reward: normalized Gibbs contribution for this accepted conformer.
     double reward = gibbs_mass;
     if (!isfinite(reward)) {
         return fail_episode(env, "non-finite reward from Gibbs update");
     }
-    return propose_bonus + (float)reward + improvement_reward;
+    return propose_bonus + (float)reward;
 }
 
 // Apply the agent action as either a torsion edit or conformer proposal. returns the reward
@@ -769,14 +737,14 @@ static float apply_action(ConformerGen* env) {
     // choose a torsion we don't currently have (remember torsion space is padded to MAX_TORSIONS)
     int torsion_idx = action / ACTIONS_PER_TORSION;
     int bucket = action % ACTIONS_PER_TORSION;
-    if (!env->valid_nonring_rotatable_torsion_mask[torsion_idx]) {
-        return EDIT_STEP_PENALTY;
+    if (torsion_idx >= env->n_nonring_rotatable_torsions) {
+        return OUT_OF_BOUNDS_EDIT_PENALTY;
     }
 
     chem_mol_set_torsion_bucket(env->mol_handle, torsion_idx, bucket);
     env->current_torsion_bucket[torsion_idx] = bucket;
     update_working_coords(env);
-    return EDIT_STEP_PENALTY;
+    return 0.0f;
 }
 
 // Advance the environment by one action and reset on terminal episodes.
@@ -794,7 +762,7 @@ void c_step(ConformerGen* env) {
         env->num_proposed == MAX_PROPOSALS) ? 1.0f : 0.0f;
 
     if (terminal && !env->pending_reset) {
-        // Use the final full MMFF minimize to give the agent an accurate terminal signal.
+        // Duplicate the final full-MMFF Gibbs score into terminal reward so learning sees it.
         finalize_accepted_conformers(env);
         reward += (float)exp(env->finalized_log_gibbs_score);
     }
