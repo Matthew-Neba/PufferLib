@@ -25,6 +25,9 @@
 #include <ForceField/ForceField.h>
 #include <RDGeneral/RDLog.h>
 
+#include "bfgs_mmff.h"
+#include "mmff_properties.h"
+
 using AtomList = std::vector<const RDKit::Atom*>;
 using AtomInvariants = std::vector<std::uint32_t>;
 
@@ -629,38 +632,50 @@ bool chem_mol_minimize_mmff_all_conformers(
         int num_conf_ids,
         double* out_energies) {
     try {
-        std::vector<int> optimized_conf_ids;
-        optimized_conf_ids.reserve(mol->mol->getNumConformers());
+        (void)num_threads;
+
+        std::vector<int> conformer_ids;
+        conformer_ids.reserve(mol->mol->getNumConformers());
         for (auto conf = mol->mol->beginConformers(); conf != mol->mol->endConformers(); ++conf) {
-            optimized_conf_ids.push_back((int)(*conf)->getId());
+            conformer_ids.push_back((int)(*conf)->getId());
         }
 
-        std::vector<std::pair<int, double>> results;
-        RDKit::MMFF::MMFFOptimizeMoleculeConfs(*mol->mol, results, num_threads, max_iters, "MMFF94s", 10.0, true);
-        if (results.size() != optimized_conf_ids.size()) {
-            BOOST_LOG(rdWarningLog) << "chem_mol_minimize_mmff_all_conformers result count mismatch"
-                                    << std::endl;
+        std::vector<RDKit::ROMol*> mols = {mol->mol.get()};
+
+        nvMolKit::MMFFProperties properties;
+        properties.variant = "MMFF94s";
+        properties.nonBondedThreshold = 10.0;
+        properties.ignoreInterfragInteractions = true;
+
+        nvMolKit::BatchHardwareOptions perf_options;
+
+        nvMolKit::MMFF::MMFFMinimizeResult result = nvMolKit::MMFF::MMFFMinimizeMoleculesConfs(
+            mols,
+            max_iters,
+            1e-4,
+            std::vector<nvMolKit::MMFFProperties>(1, properties),
+            {},
+            perf_options,
+            nvMolKit::BfgsBackend::HYBRID,
+            nvMolKit::CoordinateOutput::RDKIT_CONFORMERS);
+
+        if (result.energies.size() != 1 || result.energies[0].size() != conformer_ids.size()) {
+            BOOST_LOG(rdWarningLog) << "chem_mol_minimize_mmff_all_conformers energy shape mismatch";
             std::abort();
         }
 
-        for (const auto& result : results) {
-            if (result.first < 0) {
-                BOOST_LOG(rdWarningLog) << "chem_mol_minimize_mmff_all_conformers failed status=" << result.first
-                                        << " num_threads=" << num_threads << std::endl;
-                std::abort();
-            }
-            if (!std::isfinite(result.second)) {
-                BOOST_LOG(rdWarningLog) << "chem_mol_minimize_mmff_all_conformers returned non-finite energy"
-                                        << std::endl;
+        for (size_t i = 0; i < conformer_ids.size(); i++) {
+            if (!std::isfinite(result.energies[0][i])) {
+                BOOST_LOG(rdWarningLog) << "chem_mol_minimize_mmff_all_conformers returned non-finite energy";
                 std::abort();
             }
         }
 
         for (int i = 0; i < num_conf_ids; i++) {
             bool found = false;
-            for (size_t j = 0; j < optimized_conf_ids.size(); j++) {
-                if (optimized_conf_ids[j] == conf_ids[i]) {
-                    out_energies[i] = results[j].second;
+            for (size_t j = 0; j < conformer_ids.size(); j++) {
+                if (conformer_ids[j] == conf_ids[i]) {
+                    out_energies[i] = result.energies[0][j];
                     found = true;
                     break;
                 }

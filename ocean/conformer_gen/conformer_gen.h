@@ -19,23 +19,23 @@
 #define MAX_NONRING_ROTATABLE_TORSIONS 65
 #define MAX_PROPOSALS 200
 #define MMFF_MAX_ITERS 500
-#define MMFF_INTERMEDIATE_ITERS 4
+#define MMFF_INTERMEDIATE_ITERS 8
 #define TFD_THRESHOLD 0.10
 #define COORD_SCALE 10.0f
 #define LOG_GIBBS_FLOOR -100.0
-#define PROPOSE_REWARD_BONUS 0.001f
+#define PROPOSE_REWARD_BONUS 0.0005f
 #define DUPLICATE_PROPOSE_PENALTY (-PROPOSE_REWARD_BONUS)
 #define OUT_OF_BOUNDS_EDIT_PENALTY -0.0002f
 
 // actions: set one non-ring torsion to one of six 60-degree buckets, or propose current conformer
 #define ACTIONS_PER_TORSION 6
 #define NUM_TORSION_ACTIONS (ACTIONS_PER_TORSION * MAX_NONRING_ROTATABLE_TORSIONS)
-#define NUM_PROPOSE_ACTIONS 1
+#define NUM_PROPOSE_ACTIONS 2
 #define ACTION_PROPOSE NUM_TORSION_ACTIONS
 #define NUM_ACTIONS (NUM_TORSION_ACTIONS + NUM_PROPOSE_ACTIONS)
 
 // Give the agent enough edit actions to touch every torsion once before each proposal.
-#define MAX_STEPS (8 * MAX_PROPOSALS)
+#define MAX_STEPS (12 * MAX_PROPOSALS)
 
 // observations:
 // globals: heavy atom count, torsion count, proposals, accepts, total log Gibbs score
